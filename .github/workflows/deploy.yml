@@ -1,33 +1,78 @@
-name: Deploy Pipeline
+name: LTD-PLM Deploy Pipeline
 
 on:
   push:
-    branches: [dev, main]
+    branches:
+      - dev        # sandbox
+      - main       # production
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout Code
+        uses: actions/checkout@v3
 
       - name: Set Environment
         run: |
-          if [ "${{ github.ref }}" == "refs/heads/main" ]; then
-            echo "ENV=production" >> $GITHUB_ENV
-            echo "SERVER=${{ secrets.PROD_SERVER }}" >> $GITHUB_ENV
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "TARGET_SERVER=${{ secrets.PROD_SERVER }}" >> $GITHUB_ENV
+            echo "ENV_NAME=production" >> $GITHUB_ENV
+            echo "MONGO_URI=${{ secrets.MONGO_URI_PROD }}" >> $GITHUB_ENV
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET_PROD }}" >> $GITHUB_ENV
           else
-            echo "ENV=sandbox" >> $GITHUB_ENV
-            echo "SERVER=${{ secrets.SANDBOX_SERVER }}" >> $GITHUB_ENV
+            echo "TARGET_SERVER=${{ secrets.SANDBOX_SERVER }}" >> $GITHUB_ENV
+            echo "ENV_NAME=sandbox" >> $GITHUB_ENV
+            echo "MONGO_URI=${{ secrets.MONGO_URI_SANDBOX }}" >> $GITHUB_ENV
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET_SANDBOX }}" >> $GITHUB_ENV
           fi
 
       - name: Deploy to Linux Server
         uses: appleboy/ssh-action@v1.0.0
         with:
-          host: ${{ env.SERVER }}
+          host: ${{ env.TARGET_SERVER }}
           username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}   # your ltdplm-server.pem content
+          key: ${{ secrets.SSH_KEY }}
+          envs: ENV_NAME,MONGO_URI,JWT_SECRET
           script: |
-            cd /app/ltdplm
+            echo "================================="
+            echo "Deploying: $ENV_NAME"
+            echo "================================="
+
+            # Go to project
+            cd /app/ltd-plm
+
+            # Pull latest code
+            git fetch origin
+            git checkout ${{ github.ref_name }}
             git pull origin ${{ github.ref_name }}
+
+            # Create .env file on server
+            cat > .env << EOF
+            PORT=5001
+            MONGODB_URI=$MONGO_URI
+            JWT_SECRET=$JWT_SECRET
+            JWT_EXPIRE=7d
+            VENDOR_PORTAL_ENABLED=true
+            FEATURE_VENDOR_PORTAL=true
+            NODE_ENV=$ENV_NAME
+            EOF
+
+            # Install backend dependencies
+            cd server
             npm install
-            pm2 restart all
+
+            # Install & build frontend
+            cd ../client
+            npm install
+            npm run build
+
+            # Restart backend
+            cd ..
+            pm2 restart ltd-plm || pm2 start server/index.js --name ltd-plm
+            pm2 save
+
+            echo "================================="
+            echo "Deploy SUCCESS: $ENV_NAME"
+            echo "================================="
