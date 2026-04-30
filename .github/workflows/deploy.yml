@@ -3,8 +3,8 @@ name: LTD-PLM Deploy Pipeline
 on:
   push:
     branches:
-      - dev        # sandbox
-      - main       # production
+      - dev
+      - main
 
 jobs:
   deploy:
@@ -17,62 +17,19 @@ jobs:
       - name: Set Environment
         run: |
           if [ "${{ github.ref_name }}" == "main" ]; then
-            echo "TARGET_SERVER=${{ secrets.PROD_SERVER }}" >> $GITHUB_ENV
             echo "ENV_NAME=production" >> $GITHUB_ENV
-            echo "MONGO_URI=${{ secrets.MONGO_URI_PROD }}" >> $GITHUB_ENV
-            echo "JWT_SECRET=${{ secrets.JWT_SECRET_PROD }}" >> $GITHUB_ENV
           else
-            echo "TARGET_SERVER=${{ secrets.SANDBOX_SERVER }}" >> $GITHUB_ENV
             echo "ENV_NAME=sandbox" >> $GITHUB_ENV
-            echo "MONGO_URI=${{ secrets.MONGO_URI_SANDBOX }}" >> $GITHUB_ENV
-            echo "JWT_SECRET=${{ secrets.JWT_SECRET_SANDBOX }}" >> $GITHUB_ENV
           fi
 
-      - name: Deploy to Linux Server
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ env.TARGET_SERVER }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          envs: ENV_NAME,MONGO_URI,JWT_SECRET
-          script: |
-            echo "================================="
-            echo "Deploying: $ENV_NAME"
-            echo "================================="
-
-            # Go to project
-            cd /app/ltd-plm
-
-            # Pull latest code
-            git fetch origin
-            git checkout ${{ github.ref_name }}
-            git pull origin ${{ github.ref_name }}
-
-            # Create .env file on server
-            cat > .env << EOF
-            PORT=5001
-            MONGODB_URI=$MONGO_URI
-            JWT_SECRET=$JWT_SECRET
-            JWT_EXPIRE=7d
-            VENDOR_PORTAL_ENABLED=true
-            FEATURE_VENDOR_PORTAL=true
-            NODE_ENV=$ENV_NAME
-            EOF
-
-            # Install backend dependencies
-            cd server
-            npm install
-
-            # Install & build frontend
-            cd ../client
-            npm install
-            npm run build
-
-            # Restart backend
-            cd ..
-            pm2 restart ltd-plm || pm2 start server/index.js --name ltd-plm
-            pm2 save
-
-            echo "================================="
-            echo "Deploy SUCCESS: $ENV_NAME"
-            echo "================================="
+      - name: Show Deploy Info
+        run: |
+          echo "================================="
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_NAME"
+          echo "Triggered by: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "================================="
+          echo "✅ Pipeline working correctly!"
+          echo "⏳ Server deploy skipped (no server yet)"
+          echo "================================="
