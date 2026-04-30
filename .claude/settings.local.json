@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ps -p 42167 -o command=)",
+      "Bash(pdftoppm -png -f 1 -l 1 -r 150 /Users/mannu/Downloads/summary-test.pdf /tmp/summary-page)",
+      "Read(//private/tmp/**)",
+      "Bash(pdftoppm -png -f 2 -l 2 -r 150 /Users/mannu/Downloads/summary-test.pdf /tmp/summary-page2)"
+    ]
+  }
+}

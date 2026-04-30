@@ -1,0 +1,18 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:3100",
+      "localStorage": [
+        {
+          "name": "token",
+          "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5ZTU1ZGRlN2U2ZmQwOTc5MTViZDI0ZCIsImlhdCI6MTc3NjYzOTQ2MCwiZXhwIjoxNzc3MjQ0MjYwfQ.g5Hesm8CgTEL5_TDnZptXIAIrRq1zuE1B8GfKQXk2dM"
+        },
+        {
+          "name": "user",
+          "value": "{\"_id\":\"69e55dde7e6fd097915bd24d\",\"name\":\"Vendor2\",\"email\":\"vendor2@ltdplm.com\",\"role\":\"vendor\",\"vendorId\":\"69e55dde7e6fd097915bd284\",\"isActive\":true,\"createdAt\":\"2026-04-19T22:57:34.055Z\",\"updatedAt\":\"2026-04-19T22:57:34.153Z\",\"__v\":0}"
+        }
+      ]
+    }
+  ]
+}

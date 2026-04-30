@@ -1,0 +1,33 @@
+name: Deploy Pipeline
+
+on:
+  push:
+    branches: [dev, main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set Environment
+        run: |
+          if [ "${{ github.ref }}" == "refs/heads/main" ]; then
+            echo "ENV=production" >> $GITHUB_ENV
+            echo "SERVER=${{ secrets.PROD_SERVER }}" >> $GITHUB_ENV
+          else
+            echo "ENV=sandbox" >> $GITHUB_ENV
+            echo "SERVER=${{ secrets.SANDBOX_SERVER }}" >> $GITHUB_ENV
+          fi
+
+      - name: Deploy to Linux Server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ env.SERVER }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}   # your ltdplm-server.pem content
+          script: |
+            cd /app/ltdplm
+            git pull origin ${{ github.ref_name }}
+            npm install
+            pm2 restart all
